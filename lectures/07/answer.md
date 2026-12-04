@@ -74,20 +74,71 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎 / 実装
+- やったこと：初回デプロイおよびコードを改変しての再デプロイ
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+     - 動作：
+          - 時刻：2026年12月4日 23:32
+          - 使用モデル：us.amazon.nova-lite-v1:0
+          - トークン数："inputTokens": 1, "outputTokens": 52, "totalTokens": 53, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0
+          - 実行時間：2.34秒
+     - 公開範囲：
+          - チャット画面はCloudFront経由でアクセスできる
+          - チャットを利用するには認証が必要である
+          - ログアウトの状態でAPIにアクセスするとエラーとなり、HTTP 401が返ってくる
+     - 構成：
+          - CloudFront：Web画面を配信する
+          - S3：Web画面のファイルを保存する
+          - Cognito：ユーザー認証とログインを管理する
+          - API Gateway：APIリクエストを受け付け、認証を行う
+          - Lambda：Pythonでチャット処理を実行する
+          - Amazon Bedrock：Nova Liteを利用してAIの回答を生成する
+          - CloudWatch Logs：Lambdaの実行ログを記録する
+          - IAM：AWSサービス間のアクセス権限を管理する
+          - Terraform：AWSリソースをコードで構築・管理する
+     - 月額試算：
+          - 約 $3.516
+
+- AI ツールを使った箇所と、自分で確かめた範囲：logの確認、リソースの確認
 - 気づき・疑問：
+     - terraformを使用するとまとめてAWSの各サービスを使用できる
+     - AWSを使用することによって認証機能を楽に搭載できる
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
 - 変更したところと理由：
+     - maxTokens、temperature
+     - チャットbotの挙動がどう変化するのかを確かめるため
 - plan の差分（最後の行と、変わるリソース）：
+```text
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+
+Terraform will perform the following actions:
+
+  # aws_lambda_function.chat will be updated in-place
+  ~ resource "aws_lambda_function" "chat" {
+        id                             = "simplechat-chat"
+      ~ last_modified                  = "2026-12-04T14:21:14.002+0000" -> (known after apply)
+      ~ source_code_hash               = "brxEawySDbKyPxuBaYHMWxOTTst568fAsfmeVyulcu0=" -> "/EPfrQYvqKfFY+aEhqM/ozorARs/6A7zQHYdJfkcl+M="
+        tags                           = {}
+        # (30 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
 - 変更の前後の結果（同じ質問での違い）：
+     - 回答の量が増えた一方で、機械学習とは関係のない分野における回答を複数含めるようになった。
+     - 量に関してはmaxTokensが影響しており、回答内容の正確性に関してはtemperatureが影響していると考えられる。
 - 戻し方と、戻した結果：
+     - terraform plan -out=day7.tfplan を実行後、terraform apply day7.tfplan を実行した。
+     - 「Apply complete! Resources: 0 added, 1 changed, 0 destroyed.』が表示され、復元に成功した。
+
 
 ### 発展1 の記録
 
